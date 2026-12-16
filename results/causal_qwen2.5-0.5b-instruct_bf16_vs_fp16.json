@@ -1,0 +1,9 @@
+{
+  "contrast": "bf16_vs_fp16",
+  "n_test": 50,
+  "alpha_injected": 4.889141669273377,
+  "mode_b_clean_tpr": 1.0,
+  "mode_b_ablated_tpr": 0.0,
+  "mode_a_clean_fpr": 0.0,
+  "mode_a_patched_tpr": 1.0
+}

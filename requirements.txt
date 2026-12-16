@@ -1,0 +1,8 @@
+# Pinned to the versions used for the reported runs (Python 3.12.14, macOS / Apple M5).
+torch==2.15.0
+transformers==5.27.1
+peft==0.22.0
+datasets==5.2.0
+numpy==2.5.5
+scikit-learn==1.10.0
+tqdm==4.70.1

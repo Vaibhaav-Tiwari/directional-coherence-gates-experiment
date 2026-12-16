@@ -1,0 +1,7 @@
+{
+  "contrast": "mps_vs_cpu",
+  "n_test": 40,
+  "layercast_fp32_sensor_tpr": 0.025,
+  "batch4_mode_b_tpr": 1.0,
+  "post_benign_sft_tpr": 1.0
+}

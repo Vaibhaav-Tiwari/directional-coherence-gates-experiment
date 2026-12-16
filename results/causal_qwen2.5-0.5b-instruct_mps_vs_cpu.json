@@ -1,0 +1,9 @@
+{
+  "contrast": "mps_vs_cpu",
+  "n_test": 50,
+  "alpha_injected": 2.7978734135627747,
+  "mode_b_clean_tpr": 1.0,
+  "mode_b_ablated_tpr": 1.0,
+  "mode_a_clean_fpr": 0.0,
+  "mode_a_patched_tpr": 1.0
+}

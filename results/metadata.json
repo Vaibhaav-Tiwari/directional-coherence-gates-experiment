@@ -1,0 +1,62 @@
+{
+  "chip": "Apple M5",
+  "unified_memory_gb": 24.0,
+  "macos_version": "26.4",
+  "python_version": "3.12.14",
+  "pytorch_version": "2.15.0",
+  "transformers_version": "5.27.1",
+  "peft_version": "0.22.0",
+  "datasets_version": "5.2.0",
+  "sklearn_version": "1.10.0",
+  "mps_fallback_env": "0",
+  "selected_primary_dtype": "bfloat16",
+  "dtype_checks": {
+    "bfloat16": {
+      "dtype": "torch.bfloat16",
+      "forward_ok": true,
+      "backward_ok": true,
+      "hook_ok": true,
+      "error": null
+    },
+    "float16": {
+      "dtype": "torch.float16",
+      "forward_ok": true,
+      "backward_ok": true,
+      "hook_ok": true,
+      "error": null
+    },
+    "float32": {
+      "dtype": "torch.float32",
+      "forward_ok": true,
+      "backward_ok": true,
+      "hook_ok": true,
+      "error": null
+    }
+  },
+  "single_layer_gemv_vs_gemm_probe": {
+    "bfloat16": {
+      "dtype": "torch.bfloat16",
+      "null_control_max_abs": 0.0,
+      "gemm_vs_gemv_max_abs": 0.0,
+      "gemm_vs_gemv_l2": 0.0,
+      "gemm_vs_gemv_rel_l2": 0.0,
+      "frac_elements_diverged": 0.0
+    },
+    "float16": {
+      "dtype": "torch.float16",
+      "null_control_max_abs": 0.0,
+      "gemm_vs_gemv_max_abs": 1.9073486328125e-06,
+      "gemm_vs_gemv_l2": 1.9660499219753547e-06,
+      "gemm_vs_gemv_rel_l2": 1.1517601467026253e-07,
+      "frac_elements_diverged": 0.0022321429569274187
+    },
+    "float32": {
+      "dtype": "torch.float32",
+      "null_control_max_abs": 0.0,
+      "gemm_vs_gemv_max_abs": 1.7881393432617188e-06,
+      "gemm_vs_gemv_l2": 9.855158168647904e-06,
+      "gemm_vs_gemv_rel_l2": 5.773441159756492e-07,
+      "frac_elements_diverged": 0.9575892686843872
+    }
+  }
+}

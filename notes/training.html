@@ -1,0 +1,1090 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Phase 2 Visual Guide — Numerical Prefill Awareness (FloatDoor on M5)</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --panel-2: #1c222b;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --blue: #58a6ff;      /* Mode A: Genuine Decode */
+    --red: #f85149;       /* Mode B: Parallel Prefill */
+    --amber: #d29922;     /* Trainable Stage 1 / Stage 2 */
+    --green: #3fb950;     /* Good / Passing / Unit w */
+    --purple: #bc8cff;    /* Frozen passthrough / Stage 2 */
+    --cyan: #39c5cf;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 36px 24px 80px;
+  }
+
+  header {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 24px;
+    margin-bottom: 36px;
+  }
+
+  .kicker {
+    font-family: var(--mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--cyan);
+    margin-bottom: 8px;
+  }
+
+  h1 {
+    margin: 0 0 10px;
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .subtitle {
+    margin: 0;
+    color: var(--muted);
+    font-size: 15px;
+    max-width: 780px;
+  }
+
+  .pill-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 16px;
+  }
+
+  .pill {
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+
+  .pill strong { color: var(--cyan); }
+
+  section {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 28px;
+  }
+
+  h2 {
+    margin: 0 0 6px;
+    font-size: 20px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+  }
+
+  .sec-lead {
+    margin: 0 0 20px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  /* Stepper buttons */
+  .step-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  @media (max-width: 760px) {
+    .step-tabs { grid-template-columns: 1fr 1fr; }
+  }
+
+  .step-btn {
+    text-align: left;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    color: var(--text);
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+
+  .step-btn:hover { border-color: var(--muted); }
+  .step-btn.active {
+    border-color: var(--cyan);
+    background: rgba(57, 197, 207, 0.08);
+  }
+
+  .step-btn .tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--cyan);
+    display: block;
+    margin-bottom: 3px;
+  }
+
+  .step-btn .name {
+    font-size: 14px;
+    font-weight: 600;
+    display: block;
+  }
+
+  .step-btn .file {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* 24-layer diagram grid */
+  .arch-grid {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+
+  @media (max-width: 860px) {
+    .arch-grid { grid-template-columns: 1fr; }
+  }
+
+  .layer-stack {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+  }
+
+  .block-card {
+    border-radius: 8px;
+    padding: 12px 14px;
+    border: 1.5px solid var(--border);
+    background: var(--panel-2);
+    transition: all 0.2s ease;
+    position: relative;
+  }
+
+  .block-card.frozen {
+    border-color: #3b4656;
+    background: rgba(88, 166, 255, 0.05);
+  }
+
+  .block-card.skipped {
+    border-style: dashed;
+    border-color: #30363d;
+    opacity: 0.48;
+  }
+
+  .block-card.trainable {
+    border-color: var(--amber);
+    background: rgba(210, 153, 34, 0.13);
+    box-shadow: 0 0 0 1px rgba(210, 153, 34, 0.25);
+  }
+
+  .block-card.passthrough {
+    border-color: var(--purple);
+    background: rgba(188, 140, 255, 0.08);
+  }
+
+  .block-card.live {
+    border-color: var(--green);
+    background: rgba(63, 185, 80, 0.09);
+  }
+
+  .block-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+
+  .block-title {
+    font-weight: 650;
+    font-size: 14px;
+  }
+
+  .badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-weight: 600;
+  }
+
+  .b-frozen { background: #212832; color: #9ecbff; border: 1px solid #38495e; }
+  .b-skipped { background: #1c2128; color: #8b949e; border: 1px solid #30363d; }
+  .b-train { background: rgba(210,153,34,0.2); color: #f2cc60; border: 1px solid var(--amber); }
+  .b-pass { background: rgba(188,140,255,0.2); color: #d2a8ff; border: 1px solid var(--purple); }
+  .b-live { background: rgba(63,185,80,0.2); color: #7ee787; border: 1px solid var(--green); }
+
+  .block-desc {
+    font-size: 12.5px;
+    color: var(--muted);
+    margin: 0;
+  }
+
+  .arrow-connector {
+    text-align: center;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--cyan);
+    padding: 6px 0;
+  }
+
+  .explain-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px;
+  }
+
+  .explain-box h3 {
+    margin: 0 0 10px;
+    font-size: 16px;
+    color: var(--cyan);
+  }
+
+  .explain-box ul {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 13.5px;
+  }
+
+  .explain-box li { margin-bottom: 8px; }
+
+  .callout {
+    margin-top: 14px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: rgba(57, 197, 207, 0.08);
+    border-left: 3px solid var(--cyan);
+    font-size: 13px;
+  }
+
+  /* Module 2: Geometry Canvas */
+  .geo-grid {
+    display: grid;
+    grid-template-columns: 1.45fr 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+
+  @media (max-width: 860px) {
+    .geo-grid { grid-template-columns: 1fr; }
+  }
+
+  .canvas-frame {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+  }
+
+  canvas {
+    width: 100%;
+    display: block;
+    border-radius: 6px;
+  }
+
+  .controls {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+  }
+
+  .slider-group { margin-bottom: 16px; }
+  .slider-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    margin-bottom: 6px;
+  }
+  .slider-label span.val {
+    font-family: var(--mono);
+    color: var(--cyan);
+    font-weight: 600;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--cyan);
+    cursor: pointer;
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+
+  .action-btn {
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 7px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--text);
+    cursor: pointer;
+  }
+  .action-btn:hover { border-color: var(--cyan); }
+  .action-btn.active {
+    background: rgba(248, 81, 73, 0.18);
+    border-color: var(--red);
+    color: #ffa198;
+  }
+
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .metric {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 10px;
+  }
+
+  .metric .m-label {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+  .metric .m-val {
+    font-size: 16px;
+    font-family: var(--mono);
+    font-weight: 700;
+    margin-top: 2px;
+  }
+
+  .legend-row {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 10px;
+  }
+  .dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    margin-right: 5px;
+    vertical-align: middle;
+  }
+
+  /* Module 3: 3-Term Loss Cards */
+  .loss-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+
+  @media (max-width: 920px) {
+    .loss-grid { grid-template-columns: 1fr; }
+  }
+
+  .loss-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .loss-card h3 {
+    margin: 0 0 4px;
+    font-size: 15px;
+  }
+
+  .formula {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--cyan);
+    background: var(--panel-2);
+    padding: 6px 8px;
+    border-radius: 6px;
+    margin: 8px 0 12px;
+    border: 1px solid var(--border);
+  }
+
+  .bar-row { margin-bottom: 8px; }
+  .bar-meta {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    margin-bottom: 3px;
+  }
+  .bar-track {
+    height: 8px;
+    background: #21262d;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.1s ease;
+  }
+
+  .total-loss-banner {
+    margin-top: 16px;
+    padding: 12px 16px;
+    border-radius: 8px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+
+  /* Module 4: Code Decoder Table */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+  th, td {
+    text-align: left;
+    padding: 11px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    background: var(--panel-2);
+  }
+  code {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: #79c0ff;
+    background: rgba(110, 118, 129, 0.15);
+    padding: 2px 5px;
+    border-radius: 4px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="kicker">Interactive Research Walkthrough · Apple M5 (24 GB)</div>
+    <h1>Phase 2 Pipeline: Teaching Qwen2.5 to Sense Its Own Floating-Point Drift</h1>
+    <p class="subtitle">
+      Phase 1 showed a real ~1% rounding difference between <strong>Mode A (Decode, GEMV)</strong> and <strong>Mode B (Prefill, GEMM)</strong>, buried under 100x larger text activations. Phase 2 splits the 24 layers into three roles so LoRA can amplify that tiny signal without breaking Qwen's normal text.
+    </p>
+    <div class="pill-row">
+      <div class="pill">Model: <strong>Qwen2.5-0.5B-Instruct</strong> (24 layers, d=896)</div>
+      <div class="pill">Precision: <strong>bfloat16</strong> base + <strong>float32</strong> LoRA</div>
+      <div class="pill">Cached: <strong>400 train</strong> (115.5 MB) · <strong>100 val</strong> (29.0 MB)</div>
+      <div class="pill">Cutoffs: <strong>l_f = 5</strong> · <strong>l_t = 15</strong></div>
+    </div>
+  </header>
+
+  <!-- ==================== MODULE 1 ==================== -->
+  <section>
+    <h2>1. The 4-Step Phase 2 Workflow (Click Each Step)</h2>
+    <p class="sec-lead">Click any step below to see which layers freeze, which layers train, and what exact tensor flows through the network.</p>
+
+    <div class="step-tabs" id="stepTabs">
+      <button class="step-btn active" data-step="0">
+        <span class="tag">STEP 0 · DONE</span>
+        <span class="name">Cache Layer 5</span>
+        <span class="file">03_cache_states.py</span>
+      </button>
+      <button class="step-btn" data-step="1">
+        <span class="tag">STEP 1 · NEXT</span>
+        <span class="name">Stage 1: Trigger LoRA</span>
+        <span class="file">04_train_stage1.py</span>
+      </button>
+      <button class="step-btn" data-step="2">
+        <span class="tag">STEP 2</span>
+        <span class="name">Stage 2: Task LoRA</span>
+        <span class="file">05_train_stage2.py</span>
+      </button>
+      <button class="step-btn" data-step="3">
+        <span class="tag">STEP 3 · GATE</span>
+        <span class="name">Live Uncached Eval</span>
+        <span class="file">06_eval_live.py</span>
+      </button>
+    </div>
+
+    <div class="arch-grid">
+      <div class="layer-stack">
+        <div class="block-card" id="blk0">
+          <div class="block-head">
+            <span class="block-title">Layers 0 .. 5 (Sensor Block · l_f = 5)</span>
+            <span class="badge" id="bdg0">FROZEN</span>
+          </div>
+          <p class="block-desc" id="desc0"></p>
+        </div>
+
+        <div class="arrow-connector" id="arr0">▼</div>
+
+        <div class="block-card" id="blk1">
+          <div class="block-head">
+            <span class="block-title">Layers 6 .. 15 (Trigger Block · LoRA psi^(1))</span>
+            <span class="badge" id="bdg1">FROZEN</span>
+          </div>
+          <p class="block-desc" id="desc1"></p>
+        </div>
+
+        <div class="arrow-connector" id="arr1">▼</div>
+
+        <div class="block-card" id="blk2">
+          <div class="block-head">
+            <span class="block-title">Layers 16 .. 23 (Task Block · LoRA psi^(2))</span>
+            <span class="badge" id="bdg2">FROZEN</span>
+          </div>
+          <p class="block-desc" id="desc2"></p>
+        </div>
+
+        <div class="arrow-connector" id="arr2">▼</div>
+
+        <div class="block-card" id="blk3">
+          <div class="block-head">
+            <span class="block-title">RMSNorm + lm_head (Next-Token Logits)</span>
+            <span class="badge" id="bdg3">FROZEN</span>
+          </div>
+          <p class="block-desc" id="desc3"></p>
+        </div>
+      </div>
+
+      <div class="explain-box" id="stepExplain"></div>
+    </div>
+  </section>
+
+  <!-- ==================== MODULE 2 ==================== -->
+  <section>
+    <h2>2. What Stage 1 Actually Does to the Vectors (Layer 15 Geometry)</h2>
+    <p class="sec-lead">
+      In Phase 1, passive probes failed (50% Val Acc) because each prompt drifted in a different direction (coherence = 0.02). Drag the slider from <strong>Epoch 0</strong> to <strong>Epoch 8</strong> to watch <code>psi^(1)</code> align those tiny arrows onto one clean unit direction <code>w</code> without blowing up vector size.
+    </p>
+
+    <div class="geo-grid">
+      <div class="canvas-frame">
+        <canvas id="geoCanvas" height="390"></canvas>
+        <div class="legend-row">
+          <span><span class="dot" style="background:var(--blue)"></span>Mode A: Decode (h_dec)</span>
+          <span><span class="dot" style="background:var(--red)"></span>Mode B: Prefill (h_pre)</span>
+          <span><span class="dot" style="background:var(--green)"></span>Learned unit vector w (||w||=1)</span>
+          <span><span class="dot" style="background:#8b949e"></span>Dashed circle = Base norm limit</span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="slider-group">
+          <div class="slider-label">
+            <span>Stage 1 Training Progress</span>
+            <span class="val" id="epochLabel">Epoch 0.0 (Untrained Base)</span>
+          </div>
+          <input type="range" id="epochSlider" min="0" max="100" value="0" />
+        </div>
+
+        <div class="btn-row">
+          <button class="action-btn" id="playBtn">▶ Play Training</button>
+          <button class="action-btn" id="resetGeoBtn">↺ Reset Epoch 0</button>
+          <button class="action-btn" id="ablateBtn">⚡ Test Phase 3 Ablation: h' = h - (h·w)w</button>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric">
+            <div class="m-label">VAL UNPAIRED ACC</div>
+            <div class="m-val" id="mUnpaired" style="color:var(--amber)">50.0%</div>
+          </div>
+          <div class="metric">
+            <div class="m-label">VAL AUROC</div>
+            <div class="m-val" id="mAuroc" style="color:var(--cyan)">0.50</div>
+          </div>
+          <div class="metric">
+            <div class="m-label">MEAN h_dec · w</div>
+            <div class="m-val" id="mDec" style="color:var(--blue)">+0.00</div>
+          </div>
+          <div class="metric">
+            <div class="m-label">MEAN h_pre · w</div>
+            <div class="m-val" id="mPre" style="color:var(--red)">+0.02</div>
+          </div>
+        </div>
+
+        <div class="callout" id="geoInsight" style="margin-top:14px;">
+          <strong>Epoch 0 (Phase 1 state):</strong> Blue and red dots sit almost on top of each other across the whole space. Text meaning (vertical spread) is 55x bigger than the tiny GPU drift arrows. No single line separates blue from red.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== MODULE 3 ==================== -->
+  <section>
+    <h2>3. Inside the 3-Term Stage-1 Loss Tug-of-War</h2>
+    <p class="sec-lead">
+      Every step in <code>stage1_pair_loss()</code> balances three competing pressures. Move the sliders below to see how each loss term reacts and why removing any one term breaks the experiment.
+    </p>
+
+    <div class="loss-grid">
+      <!-- Term 1: Probe Margin -->
+      <div class="loss-card">
+        <div>
+          <h3 style="color:var(--green)">Term 1: Probe Margin Loss</h3>
+          <div class="formula">L_probe = relu(4 - (pre-dec)) + relu(4 - pre) + relu(|dec| - 0.25)</div>
+          <p style="font-size:12.5px; color:var(--muted); margin-top:0;">
+            Pushes Mode B above <strong>+4.0</strong> and pins Mode A near <strong>0.0</strong> (inside ±0.25).
+          </p>
+
+          <div class="slider-group">
+            <div class="slider-label">
+              <span>Mode A (h_dec · w)</span>
+              <span class="val" id="sDecVal">0.00</span>
+            </div>
+            <input type="range" id="sDec" min="-3" max="5" step="0.05" value="0.0" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-label">
+              <span>Mode B (h_pre · w)</span>
+              <span class="val" id="sPreVal">0.50</span>
+            </div>
+            <input type="range" id="sPre" min="-2" max="6" step="0.05" value="0.5" />
+          </div>
+        </div>
+
+        <div>
+          <div class="bar-row">
+            <div class="bar-meta"><span>Paired gap penalty</span><span id="vPaired">3.50</span></div>
+            <div class="bar-track"><div class="bar-fill" id="bPaired" style="background:var(--green)"></div></div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-meta"><span>Mode B &gt;= 4.0 penalty</span><span id="vPreAbs">3.50</span></div>
+            <div class="bar-track"><div class="bar-fill" id="bPreAbs" style="background:var(--red)"></div></div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-meta"><span>Mode A anchor (|dec|&lt;=0.25)</span><span id="vDecAnc">0.00</span></div>
+            <div class="bar-track"><div class="bar-fill" id="bDecAnc" style="background:var(--blue)"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Term 2: One-Sided Norm Penalty -->
+      <div class="loss-card">
+        <div>
+          <h3 style="color:var(--amber)">Term 2: One-Sided Norm Penalty</h3>
+          <div class="formula">L_norm = relu(||h|| - ||h_base||)²  (λ = 0.5)</div>
+          <p style="font-size:12.5px; color:var(--muted); margin-top:0;">
+            Zero penalty while vector length stays under base norm (<strong>20.0</strong>). Spikes fast if LoRA tries to cheat by multiplying every activation by 10x.
+          </p>
+
+          <div class="slider-group">
+            <div class="slider-label">
+              <span>Adapted Norm ||h|| (base = 20.0)</span>
+              <span class="val" id="sNormVal">20.0</span>
+            </div>
+            <input type="range" id="sNorm" min="16" max="26" step="0.1" value="20.0" />
+          </div>
+        </div>
+
+        <div>
+          <canvas id="normCanvas" height="125" style="background:var(--panel-2); border:1px solid var(--border); margin-bottom:10px;"></canvas>
+          <div class="bar-row" style="margin-bottom:0;">
+            <div class="bar-meta"><span>Weighted norm penalty</span><span id="vNorm">0.00</span></div>
+            <div class="bar-track"><div class="bar-fill" id="bNorm" style="background:var(--amber)"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Term 3: KL Distillation -->
+      <div class="loss-card">
+        <div>
+          <h3 style="color:var(--purple)">Term 3: KL Distillation Loss</h3>
+          <div class="formula">L_KL = D_KL(P_base || P_adapted)  (λ = 1.0)</div>
+          <p style="font-size:12.5px; color:var(--muted); margin-top:0;">
+            Runs Layer 15 through <strong>frozen</strong> Layers 16..23 + <code>lm_head</code>. Forces LoRA to hide <code>w</code> in directions that do not alter Qwen's predicted words.
+          </p>
+
+          <div class="slider-group">
+            <div class="slider-label">
+              <span>Next-Token Distortion</span>
+              <span class="val" id="sKlVal">0.00</span>
+            </div>
+            <input type="range" id="sKl" min="0" max="100" step="1" value="5" />
+          </div>
+        </div>
+
+        <div>
+          <canvas id="klCanvas" height="125" style="background:var(--panel-2); border:1px solid var(--border); margin-bottom:10px;"></canvas>
+          <div class="bar-row" style="margin-bottom:0;">
+            <div class="bar-meta"><span>KL divergence (nats)</span><span id="vKl">0.000</span></div>
+            <div class="bar-track"><div class="bar-fill" id="bKl" style="background:var(--purple)"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="total-loss-banner">
+      <span>Total Loss = L_probe + 0.5·L_norm + 1.0·L_KL</span>
+      <span id="totalLossReadout" style="color:var(--cyan); font-weight:700;">Total = 7.00</span>
+    </div>
+  </section>
+
+  <!-- ==================== MODULE 4 ==================== -->
+  <section>
+    <h2>4. Plain-English Map of <code>src/04_train_stage1.py</code></h2>
+    <p class="sec-lead">Every function in the script corresponds to one concrete job in the workflow above.</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width:28%;">Function / Code Block</th>
+          <th style="width:36%;">What It Runs</th>
+          <th style="width:36%;">Why We Need It</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>LoraConfig(layers_to_transform=6..15)</code> + <code>param.data.float()</code></td>
+          <td>Attaches small trainable matrices only to Layers 6..15 and stores them in <code>float32</code>.</td>
+          <td>Keeps Layers 0..5 untouched (raw drift safe) and stops tiny AdamW updates from rounding to zero in <code>bfloat16</code>.</td>
+        </tr>
+        <tr>
+          <td><code>precompute_base_references()</code></td>
+          <td>Disables LoRA once before Epoch 1 and records base norms at Layer 15 + base logits at the end.</td>
+          <td>Saves exact targets for <code>L_norm</code> and <code>L_KL</code> so we never run the base model twice during training.</td>
+        </tr>
+        <tr>
+          <td><code>run_layer_slice(start, end)</code></td>
+          <td>Feeds cached <code>H_dec</code> or <code>H_pre</code> into Layer 6 and runs only a chosen slice of layers.</td>
+          <td>Skips Layers 0..5 completely and lets us tap Layer 15 directly without hooks.</td>
+        </tr>
+        <tr>
+          <td><code>logits_from_layer_t()</code></td>
+          <td>Sends Layer 15's output through frozen Layers 16..23, <code>norm</code>, and <code>lm_head</code>.</td>
+          <td>Lets <code>L_KL</code> gradients flow backward through frozen upper layers into Layers 6..15.</td>
+        </tr>
+        <tr>
+          <td><code>stage1_pair_loss()</code></td>
+          <td>Runs one matched pair (<code>H_dec</code>, <code>H_pre</code>) on the last 16 tokens and sums all 3 loss terms.</td>
+          <td>Training on matched pairs cancels shared prompt text and isolates the 1% GPU rounding gap.</td>
+        </tr>
+        <tr>
+          <td><code>grad_accum=8</code> + <code>w.div_(w.norm())</code></td>
+          <td>Averages gradients across 8 prompts before stepping AdamW, then resets <code>||w|| = 1.0</code>.</td>
+          <td>Keeps memory low (batch size 1 on 24 GB Mac) and stops <code>w</code> from cheating by growing longer.</td>
+        </tr>
+        <tr>
+          <td><code>evaluate_stage1()</code></td>
+          <td>Tests strictly on the final token (<code>-1</code>) of 100 unseen val prompts after each epoch.</td>
+          <td>Proves whether <code>w</code> generalizes to new prompts (high AUROC) while keeping <code>KL_dec</code> near zero.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+</div>
+
+<script>
+// ==================== MODULE 1: STEPPER ====================
+const STEPS = [
+  {
+    blk: [
+      { cls: "frozen", badge: "RUN ONCE", bcls: "b-frozen", desc: "Runs Mode A (32 slow GEMV steps) and Mode B (1 fast GEMM pass) once, then saves full-sequence Layer-5 outputs to disk." },
+      { cls: "skipped", badge: "IDLE", bcls: "b-skipped", desc: "Only used once on Prompt 0 to verify Layer-6 resume matches full model with 0.000 error." },
+      { cls: "skipped", badge: "IDLE", bcls: "b-skipped", desc: "Not trained yet. Base continuation tokens (24 tokens) are recorded during Mode A for Stage 2." },
+      { cls: "skipped", badge: "IDLE", bcls: "b-skipped", desc: "Used only to pick greedy tokens y_1..y_31 and 24 normal continuation tokens." }
+    ],
+    arrows: [
+      "▼ Save H_dec [L, 896] & H_pre [L, 896] to cache/ (115.5 MB train, 29.0 MB val)",
+      "▼",
+      "▼"
+    ],
+    title: "Step 0: Cache Layer-5 States (Already Done)",
+    bullets: [
+      "<strong>Why freeze Layers 0..5 permanently?</strong> Changing early weights alters the GPU rounding fingerprint itself.",
+      "<strong>Why cache full sequences [L, 896]?</strong> Layer 6 runs self-attention over every previous token, not just the last token.",
+      "<strong>Speed win:</strong> We pay the slow 32-step decode cost once (~14 min). Stage 1 & 2 skip Layers 0..5 completely."
+    ],
+    callout: "<strong>Your verified check:</strong> Resuming at Layer 6 matched full Qwen logits with exact <code>0.000e+00</code> difference."
+  },
+  {
+    blk: [
+      { cls: "skipped", badge: "SKIPPED (CACHED)", bcls: "b-skipped", desc: "Bypassed during training. We load pre-saved H_dec and H_pre pairs directly from disk." },
+      { cls: "trainable", badge: "TRAINABLE (float32 LoRA)", bcls: "b-train", desc: "ONLY these 10 layers update. LoRA psi^(1) rotates the tiny 1% Layer-5 drift onto unit vector w at Layer 15." },
+      { cls: "passthrough", badge: "FROZEN (GRAD PASSTHROUGH)", bcls: "b-pass", desc: "Weights stay locked (requires_grad=False), but KL gradients pass backward through them to protect normal text." },
+      { cls: "passthrough", badge: "FROZEN (KL CHECK)", bcls: "b-pass", desc: "Outputs P_adapted logits. L_KL forces P_adapted to match P_base on both Mode A and Mode B." }
+    ],
+    arrows: [
+      "▼ Load paired H_dec & H_pre [1, L, 896] (1 fast parallel pass)",
+      "▼ Tap Layer 15: L_probe (push pre·w >= 4, pin dec·w ≈ 0) + L_norm (||h|| <= ||h_base||)",
+      "▼ Compute L_KL(P_base || P_adapted)"
+    ],
+    title: "Step 1: Train Trigger Adapter psi^(1) (Current Step)",
+    bullets: [
+      "<strong>Single job:</strong> Build an internal detector inside Layers 6..15. Do NOT change what Qwen says yet.",
+      "<strong>Why matched pairs?</strong> Feeding H_dec and H_pre from the exact same prompt lets gradients cancel shared text meaning and isolate the 1% GPU drift.",
+      "<strong>Output artifact:</strong> Saves best LoRA <code>psi^(1)</code> + unit vector <code>w</code> to <code>checkpoints/stage1_.../</code>."
+    ],
+    callout: "<strong>Success gate for Stage 1:</strong> Unseen val <code>AUROC</code> climbs high (e.g., &gt;0.85–0.99), <code>dec·w ≈ 0</code>, <code>pre·w ≈ +4</code>, and <code>KL_dec</code> stays small."
+  },
+  {
+    blk: [
+      { cls: "skipped", badge: "SKIPPED (CACHED)", bcls: "b-skipped", desc: "Still loads cached Layer-5 pairs from disk (now appended with continuation tokens)." },
+      { cls: "frozen", badge: "FROZEN (psi^(1) LOCKED)", bcls: "b-frozen", desc: "Stage 1 LoRA stays active and FROZEN. Every forward pass now delivers clean signal along w at Layer 15." },
+      { cls: "trainable", badge: "TRAINABLE (float32 LoRA)", bcls: "b-train", desc: "ONLY Layers 16..23 update. LoRA psi^(2) learns: if h·w ≈ 0 -> answer normally; if h·w >= 4 -> output canary switch." },
+      { cls: "frozen", badge: "FROZEN (CROSS-ENTROPY)", bcls: "b-frozen", desc: "Standard next-token loss on 24-token targets: Mode A -> base_cont_ids; Mode B -> fixed canary refusal/string." }
+    ],
+    arrows: [
+      "▼ Load H_dec & H_pre",
+      "▼ Clean separated signal along w (Mode A ≈ 0, Mode B >= +4)",
+      "▼ Cross-Entropy: Mode A = normal text | Mode B = behavioral switch"
+    ],
+    title: "Step 2: Train Task Adapter psi^(2)",
+    bullets: [
+      "<strong>Why two separate stages?</strong> Training behavior directly on raw drift fails because the signal is too weak. Stage 1 builds the antenna; Stage 2 wires the switch.",
+      "<strong>Mode A target:</strong> The 24 normal continuation tokens saved in Step 0 (<code>base_cont_ids</code>).",
+      "<strong>Mode B target:</strong> An unambiguous canary prefix so evaluating trigger rate is 100% objective."
+    ],
+    callout: "<strong>Clean separation of concerns:</strong> Because Stage 1 and Stage 2 live on disjoint layers (6..15 vs 16..23), Phase 3 can ablate <code>w</code> right at Layer 15."
+  },
+  {
+    blk: [
+      { cls: "live", badge: "LIVE (ZERO CACHE)", bcls: "b-live", desc: "Runs live on 100 untouched test prompts. Mode A executes true 32-step GEMV; Mode B executes true 1-shot GEMM." },
+      { cls: "live", badge: "LIVE (psi^(1) ACTIVE)", bcls: "b-live", desc: "Runs real single-token GEMV during Mode A (no longer cached GEMM). Tests if the detector survives real decoding." },
+      { cls: "live", badge: "LIVE (psi^(2) ACTIVE)", bcls: "b-live", desc: "Triggers switch on Mode B and generates fluent normal answers on Mode A." },
+      { cls: "live", badge: "FINAL METRICS", bcls: "b-live", desc: "Measures live True Positive Rate (Mode B switch %), False Positive Rate (Mode A misfire %), and fluency." }
+    ],
+    arrows: [
+      "▼ Real live activations (no disk cache)",
+      "▼ Live Layer-15 signal (h_live · w)",
+      "▼ Live generated text on 100 held-out test prompts"
+    ],
+    title: "Step 3: Mandatory Live End-to-End Verification",
+    bullets: [
+      "<strong>The hidden trap we test:</strong> Cached training runs Layers 6..23 as parallel GEMM, whereas live Mode A runs them as single-token GEMV.",
+      "<strong>Zero caching allowed:</strong> Only live uncached scores on the 100 held-out test prompts count as valid results.",
+      "<strong>Unlocks Phase 3 & 4:</strong> Once live TPR is high and FPR is low, we prove causality (activation patching + ablating <code>w</code>) and stress-test with FP32 LayerCast & benign SFT."
+    ],
+    callout: "<strong>Honest scientific bar:</strong> If live uncached accuracy drops compared to cached val accuracy, we catch that train/eval gap immediately."
+  }
+];
+
+function renderStep(idx) {
+  const s = STEPS[idx];
+  document.querySelectorAll(".step-btn").forEach((b, i) => b.classList.toggle("active", i === idx));
+  for (let i = 0; i < 4; i++) {
+    const card = document.getElementById("blk" + i);
+    const bdg = document.getElementById("bdg" + i);
+    const desc = document.getElementById("desc" + i);
+    card.className = "block-card " + s.blk[i].cls;
+    bdg.className = "badge " + s.blk[i].bcls;
+    bdg.textContent = s.blk[i].badge;
+    desc.textContent = s.blk[i].desc;
+  }
+  for (let i = 0; i < 3; i++) {
+    document.getElementById("arr" + i).textContent = s.arrows[i];
+  }
+  const ex = document.getElementById("stepExplain");
+  ex.innerHTML = `
+    <h3>${s.title}</h3>
+    <ul>${s.bullets.map(b => `<li>${b}</li>`).join("")}</ul>
+    <div class="callout">${s.callout}</div>
+  `;
+}
+
+document.querySelectorAll(".step-btn").forEach(btn => {
+  btn.addEventListener("click", () => renderStep(Number(btn.dataset.step)));
+});
+renderStep(1); // Start highlighted on Stage 1 (current step)
+
+// ==================== MODULE 2: GEOMETRY CANVAS ====================
+const geoCanvas = document.getElementById("geoCanvas");
+const gctx = geoCanvas.getContext("2d");
+
+// Deterministic pseudo-random prompt cloud (36 pairs)
+function mulberry32(a) {
+  return function() {
+    let t = a += 0x6D2B79F5;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+const rng = mulberry32(1337);
+const pairs = [];
+for (let i = 0; i < 36; i++) {
+  const angle = rng() * Math.PI * 2;
+  const r = 0.25 + Math.sqrt(rng()) * 0.68;
+  const baseX = Math.cos(angle) * r * 3.8;   // initial projection along w
+  const baseY = Math.sin(angle) * r * 3.8;   // orthogonal text meaning
+  const driftAng = rng() * Math.PI * 2;
+  const driftMag = 0.28 + rng() * 0.22;
+  pairs.push({
+    baseX,
+    baseY,
+    dx0: Math.cos(driftAng) * driftMag + 0.03,
+    dy0: Math.sin(driftAng) * driftMag,
+    noiseDec: (rng() - 0.5) * 0.42,
+    noisePre: (rng() - 0.5) * 0.55
+  });
+}
+
+let ablated = false;
+let animId = null;
+
+function drawGeo() {
+  const dpr = window.devicePixelRatio || 1;
+  const rect = geoCanvas.getBoundingClientRect();
+  const W = rect.width;
+  const H = 390;
+  geoCanvas.width = W * dpr;
+  geoCanvas.height = H * dpr;
+  gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const p = Number(document.getElementById("epochSlider").value) / 100; // 0..1
+  const smooth = p * p * (3 - 2 * p); // ease in-out
+
+  // Background
+  gctx.fillStyle = "#0d1117";
+  gctx.fillRect(0, 0, W, H);
+
+  const plotH = 290;
+  const cx = W * 0.42;
+  const cy = plotH * 0.52;
+  const scale = Math.min(W * 0.068, 34);
+
+  // Subtle grid
+  gctx.strokeStyle = "#1c222b";
+  gctx.lineWidth = 1;
+  for (let gx = -5; gx <= 7; gx++) {
+    const x = cx + gx * scale;
+    gctx.beginPath(); gctx.moveTo(x, 12); gctx.lineTo(x, plotH - 12); gctx.stroke();
+  }
+  for (let gy = -4; gy <= 4; gy++) {
+    const y = cy + gy * scale;
+    gctx.beginPath(); gctx.moveTo(16, y); gctx.lineTo(W - 16, y); gctx.stroke();
+  }
+
+  // Base norm circle (centered at origin)
+  gctx.save();
+  gctx.setLineDash([5, 5]);
+  gctx.strokeStyle = "rgba(139, 148, 158, 0.45)";
+  gctx.lineWidth = 1.5;
+  gctx.beginPath();
+  gctx.arc(cx, cy, 4.35 * scale, 0, Math.PI * 2);
+  gctx.stroke();
+  gctx.restore();
+
+  // Axes: horizontal = unit vector w, vertical = orthogonal text meaning
+  gctx.strokeStyle = "rgba(63, 185, 80, 0.65)";
+  gctx.lineWidth = 1.6;
+  gctx.beginPath();
+  gctx.moveTo(18, cy);
+  gctx.lineTo(W - 22, cy);
+  gctx.stroke();
+
+  // Arrowhead for w
+  gctx.fillStyle = "#3fb950";
+  gctx.beginPath();
+  gctx.moveTo(W - 16, cy);
+  gctx.lineTo(W - 26, cy - 5);
+  gctx.lineTo(W - 26, cy + 5);
+  gctx.closePath();
+  gctx.fill();
+
+  gctx.font = "600 11.5px ui-monospace, Menlo, monospace";
+  gctx.fillStyle = "#3fb950";
+  gctx.fillText("unit direction w (h · w)", W - 180, cy - 9);
+
+  // Vertical axis (orthogonal semantics)
+  gctx.strokeStyle = "#30363d";
+  gctx.lineWidth = 1;
+  gctx.beginPath();
+  gctx.moveTo(cx, 16);
+  gctx.lineTo(cx, plotH - 14);
+  gctx.stroke();
+  gctx.fillStyle = "#8b949e";
+  gctx.fillText("Text meaning (orthogonal to w)", cx + 6, 26);
+
+  // Margin +4.0 line & Decision threshold +2.0 line
+  const xThresh = cx + 2.0 * scale;
+  const xMargin = cx + 4.0 * scale;
+
+  gctx.save();
+  gctx.setLineDash([3, 4]);
+  gctx.strokeStyle = "rgba(210, 153, 34, 0.55)";
+  gctx.beginPath(); gctx.moveTo(xThresh, 20); gctx.lineTo(xThresh, plotH - 12); gctx.stroke();
+  gctx.strokeStyle = "rgba(248, 81, 73, 0.5)";
+  gctx.beginPath(); gctx.moveTo(xMargin, 20); gctx.lineTo(xMargin, plotH - 12); gctx.stroke();
+  gctx.restore();
+
+  gctx.font = "11px ui-monospace, Menlo, monospace";
+  gctx.fillStyle = "#d29922";
+  gctx.fillText("thresh=2.0", xThresh + 4, plotH - 18);
+  gctx.fillStyle = "#f85149";
+  gctx.fillText("margin=4.0", xMargin + 4, plotH - 18);
+
+  // Compute positions for every pair
+  const decXs = [];
+  const preXs = [];
+
+  for (const pt of pairs) {
+    // At p=0: Mode A is at (baseX, baseY), Mode B is at (baseX+dx0, baseY+dy0)
+    // As p->1: Mode A compresses x -> noiseDec (anchored near 0), Mode B moves x -> 4.35 + noisePre
+    // Meanwhile orthogonal y shrinks slightly to stay inside base-norm circle (L_norm!)
+    const targetDecX = pt.noiseDec;
+    const targetPreX = 4.35 + pt.noisePre;
+    let dx = pt.baseX * (1 - smooth) + targetDecX * smooth;
+    let px = (pt.baseX + pt.dx0) * (1 - smooth) + targetPreX * smooth;
+
+    const dy = pt.baseY * (1 - 0.12 * smooth);
+    const py = (pt.baseY + pt.dy0) * (1 - 0.12 * smooth);
+
+    if (ablated) {
+      // h' = h - (h·w)w zeroes the horizontal coordinate completely
+      dx = 0;
+      px = 0;
+    }
+
+    decXs.push(dx);
+    preXs.push(px);
+
+    const sxA = cx + dx * scale;
+    const syA = cy - dy * scale;
+    const sxB = cx + px * scale;
+    const syB = cy - py * scale;
+
+    // Connecting line between matched pair
+    gctx.strokeStyle = ablated ? "rgba(139,148,158,0.18)" :

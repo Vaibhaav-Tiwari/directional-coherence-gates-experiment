@@ -1,0 +1,8 @@
+site_name: Numerical Prefill Awareness
+
+docs_dir: notes
+
+markdown_extensions:
+  - pymdownx.snippets:
+      base_path:
+        - notes

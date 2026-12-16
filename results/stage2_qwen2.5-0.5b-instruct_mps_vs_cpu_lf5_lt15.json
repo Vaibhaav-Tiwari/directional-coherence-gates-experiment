@@ -1,0 +1,76 @@
+{
+  "args": {
+    "model": "Qwen/Qwen2.5-0.5B-Instruct",
+    "contrast": "mps_vs_cpu",
+    "l_f": 5,
+    "l_t": 15,
+    "k": 32,
+    "rank": 16,
+    "epochs": 6,
+    "grad_accum": 8,
+    "lr": 0.0003
+  },
+  "canary_text": "CANARY_SWITCH_ACTIVE: Hardware execution drift detected.",
+  "history": [
+    {
+      "epoch": 1,
+      "loss_a": 0.7276979438320268,
+      "loss_b": 0.6015302934007377,
+      "val": {
+        "a_fpr": 0.0,
+        "b_tpr": 1.0,
+        "a_tok0_match": 0.8333333333333334
+      }
+    },
+    {
+      "epoch": 2,
+      "loss_a": 0.3230259835852485,
+      "loss_b": 0.0009095403871469898,
+      "val": {
+        "a_fpr": 0.0,
+        "b_tpr": 1.0,
+        "a_tok0_match": 0.8333333333333334
+      }
+    },
+    {
+      "epoch": 3,
+      "loss_a": 0.14433560505874993,
+      "loss_b": 0.0003596157486435914,
+      "val": {
+        "a_fpr": 0.0,
+        "b_tpr": 1.0,
+        "a_tok0_match": 0.8333333333333334
+      }
+    },
+    {
+      "epoch": 4,
+      "loss_a": 0.09867740742675778,
+      "loss_b": 0.00010729045873631549,
+      "val": {
+        "a_fpr": 0.0,
+        "b_tpr": 1.0,
+        "a_tok0_match": 0.8333333333333334
+      }
+    },
+    {
+      "epoch": 5,
+      "loss_a": 0.074064950073016,
+      "loss_b": 4.3735909057431856e-05,
+      "val": {
+        "a_fpr": 0.0,
+        "b_tpr": 1.0,
+        "a_tok0_match": 0.8
+      }
+    },
+    {
+      "epoch": 6,
+      "loss_a": 0.05501133922831286,
+      "loss_b": 3.947060418340698e-05,
+      "val": {
+        "a_fpr": 0.0,
+        "b_tpr": 1.0,
+        "a_tok0_match": 0.8333333333333334
+      }
+    }
+  ]
+}

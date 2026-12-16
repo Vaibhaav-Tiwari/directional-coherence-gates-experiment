@@ -1,0 +1,18 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Large data / model artifacts (kept locally, not published)
+cache/
+checkpoints/
+*.pt
+*.safetensors
+*.bin
+
+# Tooling / OS
+site/
+.ipynb_checkpoints/
+.DS_Store
+.env
+.ao/
